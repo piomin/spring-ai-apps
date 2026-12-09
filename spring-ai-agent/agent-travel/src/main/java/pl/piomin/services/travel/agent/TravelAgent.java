@@ -60,10 +60,11 @@ public final class TravelAgent {
      * @param reasoning client for the analyst and the advisor, which need a stronger model
      * @param fast client for the flights, hotels and weather agents, which only call a tool
      * @param checkpoints keeps the state of the run interrupted while waiting for the user
+     * @param metrics counts the agents started and the model calls and tokens
      */
     public static Agent<String, RankedDestination> create(ChatClient reasoning, ChatClient fast, Object flightTools,
                                                           Object hotelTools, Object weatherTools,
-                                                          CheckpointStore checkpoints) {
+                                                          CheckpointStore checkpoints, TravelMetrics metrics) {
         Agent<String, TripCriteria> analyst = ChatClientAgent.of(
                 reasoning.mutate().defaultSystem(ANALYST_PROMPT).build(), TripCriteria.class);
         Agent<String, String> flights = specialist(fast, FLIGHTS_PROMPT, flightTools);
@@ -82,6 +83,8 @@ public final class TravelAgent {
                 .enable(new CheckpointFeature(checkpoints))
                 .listener(TravelLogging.nodes())
                 .listener(TravelLogging.models())
+                .listener(metrics.lifecycle())
+                .listener(metrics.models())
                 .build();
     }
 

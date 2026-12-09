@@ -51,7 +51,7 @@ public final class TravelLogging {
             @Override
             public void onModelCallCompleted(ModelEvent.ModelCallCompletedEvent event) {
                 Usage usage = event.response().getMetadata().getUsage();
-                log.info("Model call {}: {} prompt + {} completion tokens", event.path(),
+                log.debug("Model call {}: {} prompt + {} completion tokens", event.path(),
                         usage.getPromptTokens(), usage.getCompletionTokens());
             }
 
