@@ -1,6 +1,8 @@
 package pl.piomin.services.travel.tools;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.web.client.RestClient;
@@ -15,6 +17,8 @@ import java.util.OptionalDouble;
  */
 public class WeatherTools {
 
+    private static final Logger log = LoggerFactory.getLogger(WeatherTools.class);
+
     private final RestClient geocoding;
     private final RestClient archive;
 
@@ -28,6 +32,7 @@ public class WeatherTools {
             @ToolParam(description = "city") String city,
             @ToolParam(description = "start date, ISO yyyy-MM-dd") String startDate,
             @ToolParam(description = "end date, ISO yyyy-MM-dd") String endDate) {
+        log.info("Checking weather in {}, {} to {}", city, startDate, endDate);
         GeocodingResponse place = geocoding.get()
                 .uri("/v1/search?name={name}&count=1", city)
                 .retrieve()

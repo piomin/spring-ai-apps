@@ -1,6 +1,9 @@
 package pl.piomin.services.travel.agent;
 
 import org.springframework.ai.agent.Agent;
+import org.springframework.ai.agent.InteractionRequiredException;
+import org.springframework.ai.agent.checkpoint.CheckpointFeature;
+import org.springframework.ai.agent.checkpoint.CheckpointStore;
 import org.springframework.ai.agent.ExecutionContextPropagation;
 import org.springframework.ai.agent.ParallelExecution;
 import org.springframework.ai.agent.SelectionPolicy;
@@ -8,17 +11,21 @@ import org.springframework.ai.agent.chatclient.ChatClientAgent;
 import org.springframework.ai.agent.graph.GraphAgent;
 import org.springframework.ai.agent.graph.builtins.AgentNodes;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.ai.graph.Graph;
 import org.springframework.ai.graph.Node;
+import pl.piomin.services.travel.model.RankedDestination;
 import pl.piomin.services.travel.model.Recommendation;
 import pl.piomin.services.travel.model.TripCriteria;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Picks the best destination for a trip: an analyst turns the preferences into criteria and candidates, flights, hotels
- * and weather agents check every candidate in parallel, and an advisor ranks the results.
+ * and weather agents check every candidate in parallel, an advisor ranks the results, and finally the run waits for
+ * the user to choose one of them. The run is interrupted there, and resumed with the answer of the user.
  */
 public final class TravelAgent {
 
@@ -44,15 +51,19 @@ public final class TravelAgent {
             weighing their preferences against flight price, hotel price and weather. Give a one-sentence reason
             for each destination and a short summary.""";
 
+    private static final ParameterizedTypeReference<String> ANSWER = ParameterizedTypeReference.forType(String.class);
+
     private TravelAgent() {
     }
 
     /**
      * @param reasoning client for the analyst and the advisor, which need a stronger model
      * @param fast client for the flights, hotels and weather agents, which only call a tool
+     * @param checkpoints keeps the state of the run interrupted while waiting for the user
      */
-    public static Agent<String, Recommendation> create(ChatClient reasoning, ChatClient fast, Object flightTools,
-                                                       Object hotelTools, Object weatherTools) {
+    public static Agent<String, RankedDestination> create(ChatClient reasoning, ChatClient fast, Object flightTools,
+                                                          Object hotelTools, Object weatherTools,
+                                                          CheckpointStore checkpoints) {
         Agent<String, TripCriteria> analyst = ChatClientAgent.of(
                 reasoning.mutate().defaultSystem(ANALYST_PROMPT).build(), TripCriteria.class);
         Agent<String, String> flights = specialist(fast, FLIGHTS_PROMPT, flightTools);
@@ -61,16 +72,46 @@ public final class TravelAgent {
         Agent<String, Recommendation> advisor = ChatClientAgent.of(
                 reasoning.mutate().defaultSystem(ADVISOR_PROMPT).build(), Recommendation.class);
 
-        Graph<String, Recommendation> graph = Graph
+        Graph<String, RankedDestination> graph = Graph
                 .sequence(AgentNodes.subAgent("analyst", analyst, ExecutionContextPropagation.ISOLATED))
                 .then(researchNode(flights, hotels, weather))
                 .then(AgentNodes.subAgent("advisor", advisor, ExecutionContextPropagation.ISOLATED))
+                .then(chooseNode())
                 .build();
-        return GraphAgent.builder(graph).build();
+        return GraphAgent.builder(graph)
+                .enable(new CheckpointFeature(checkpoints))
+                .listener(TravelLogging.nodes())
+                .listener(TravelLogging.models())
+                .build();
     }
 
     private static Agent<String, String> specialist(ChatClient fast, String prompt, Object tools) {
         return ChatClientAgent.of(fast.mutate().defaultSystem(prompt).defaultTools(tools).build());
+    }
+
+    /**
+     * Interrupts the run with the recommendation, until resumed with the choice of the user: the position or the name
+     * of a destination. An answer matching none of them interrupts the run again.
+     */
+    private static Node<Recommendation, RankedDestination> chooseNode() {
+        return AgentNodes.builder("choose")
+                .inputType(Recommendation.class)
+                .outputType(RankedDestination.class)
+                .action((recommendation, ctx) -> {
+                    String answer = ctx.consumeResumeValue(ANSWER);
+                    return Optional.ofNullable(answer)
+                            .flatMap(a -> find(recommendation, a))
+                            .orElseThrow(() -> new InteractionRequiredException(recommendation, ctx.getRunId(),
+                                    ctx.getPath() + "choose"));
+                })
+                .build();
+    }
+
+    static Optional<RankedDestination> find(Recommendation recommendation, String answer) {
+        String text = answer.strip();
+        return recommendation.ranking().stream()
+                .filter(d -> text.equals(String.valueOf(d.position())) || text.equalsIgnoreCase(d.destination()))
+                .findFirst();
     }
 
     /**
