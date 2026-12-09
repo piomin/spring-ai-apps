@@ -29,6 +29,7 @@
         <module>spring-ai-mcp</module>
         <module>spring-ai-optimization</module>
         <module>spring-ai-openai-compatibility</module>
+        <module>spring-ai-agent</module>
     </modules>
 
     <dependencyManagement>
