@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>pl.piomin.services</groupId>
+        <artifactId>spring-ai-apps</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>spring-ai-agent</artifactId>
+    <packaging>pom</packaging>
+
+    <properties>
+        <spring-ai-agent.version>0.8.0</spring-ai-agent.version>
+    </properties>
+
+    <modules>
+        <module>agent-travel</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.experimental.ai</groupId>
+                <artifactId>spring-ai-agent</artifactId>
+                <version>${spring-ai-agent.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.experimental.ai</groupId>
+                <artifactId>spring-ai-agent-test</artifactId>
+                <version>${spring-ai-agent.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+</project>
