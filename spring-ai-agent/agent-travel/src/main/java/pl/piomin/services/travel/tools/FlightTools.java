@@ -4,27 +4,28 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
-import pl.piomin.services.travel.search.FlightOffer;
-import pl.piomin.services.travel.search.FlightSearch;
+import pl.piomin.services.travel.data.FlightRepository;
+import pl.piomin.services.travel.model.FlightOption;
+
+import java.util.List;
 
 public class FlightTools {
 
     private static final Logger log = LoggerFactory.getLogger(FlightTools.class);
 
-    private final FlightSearch flightSearch;
+    private final FlightRepository flights;
 
-    public FlightTools(FlightSearch flightSearch) {
-        this.flightSearch = flightSearch;
+    public FlightTools(FlightRepository flights) {
+        this.flights = flights;
     }
 
-    @Tool(description = "Finds the cheapest return flight offer between two cities")
-    public FlightOffer findCheapestFlight(
+    @Tool(description = "Returns all the return flight options between two cities, to choose from")
+    public List<FlightOption> searchFlights(
             @ToolParam(description = "departure city") String from,
-            @ToolParam(description = "destination city") String to,
-            @ToolParam(description = "departure date, ISO yyyy-MM-dd") String startDate,
-            @ToolParam(description = "return date, ISO yyyy-MM-dd") String endDate) {
-        log.info("Searching flights {} -> {}, {} to {}", from, to, startDate, endDate);
-        return flightSearch.cheapest(from, to, startDate, endDate);
+            @ToolParam(description = "destination city") String to) {
+        List<FlightOption> options = flights.findByRoute(from, to);
+        log.info("Found {} flights {} -> {}", options.size(), from, to);
+        return options;
     }
 
 }

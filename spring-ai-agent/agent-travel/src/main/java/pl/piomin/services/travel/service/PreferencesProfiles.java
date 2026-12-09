@@ -1,9 +1,7 @@
 package pl.piomin.services.travel.service;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
-import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -13,7 +11,6 @@ import java.util.regex.Pattern;
 /**
  * Named sets of preferences, Markdown files {@code <name>.md} in the configured location.
  */
-@Component
 public class PreferencesProfiles {
 
     private static final Pattern NAME = Pattern.compile("[a-z0-9-]+");
@@ -21,8 +18,7 @@ public class PreferencesProfiles {
     private final ResourceLoader resourceLoader;
     private final String location;
 
-    public PreferencesProfiles(ResourceLoader resourceLoader,
-                               @Value("${travel.profiles-location:classpath:preferences/}") String location) {
+    public PreferencesProfiles(ResourceLoader resourceLoader, String location) {
         this.resourceLoader = resourceLoader;
         this.location = location;
     }

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.ai.agent.test.ScriptedChatModel;
 import pl.piomin.services.travel.TravelTestSupport;
+import pl.piomin.services.travel.TravelTestSupport.Database;
 import pl.piomin.services.travel.agent.TravelMetrics;
 import pl.piomin.services.travel.api.TripRequest;
 import pl.piomin.services.travel.api.TripResponse;
@@ -15,9 +16,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class TravelServiceTests {
 
-    private final ScriptedChatModel model = TravelTestSupport.scriptedModel();
+    private final Database db = Database.create();
+    private final ScriptedChatModel model = TravelTestSupport.scriptedModel(db);
     private final TravelService service = new TravelService(
-            TravelTestSupport.agent(model, new TravelMetrics(new SimpleMeterRegistry())),
+            TravelTestSupport.agent(model, new TravelMetrics(new SimpleMeterRegistry()), db),
             new PreferencesProfiles(new DefaultResourceLoader(), "classpath:preferences/"));
 
     @Test
@@ -34,7 +36,9 @@ class TravelServiceTests {
         assertThat(completed.status()).isEqualTo(TripStatus.COMPLETED);
         assertThat(completed.runId()).isEqualTo(waiting.runId());
         assertThat(completed.chosen().destination()).isEqualTo("Lisbon");
-        assertThat(completed.usage().total()).isEqualTo(11 * 15);
+        assertThat(completed.chosen().flight()).isNotNull();
+        assertThat(completed.chosen().hotel()).isNotNull();
+        assertThat(completed.usage().total()).isEqualTo((2 + 3 * 5) * 15);
     }
 
     @Test

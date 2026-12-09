@@ -13,8 +13,8 @@ import org.springframework.util.StringUtils;
 import pl.piomin.services.travel.api.TokenUsage;
 import pl.piomin.services.travel.api.TripRequest;
 import pl.piomin.services.travel.api.TripResponse;
-import pl.piomin.services.travel.model.RankedDestination;
-import pl.piomin.services.travel.model.Recommendation;
+import pl.piomin.services.travel.model.TripOption;
+import pl.piomin.services.travel.model.TripOptions;
 
 import java.util.UUID;
 
@@ -27,10 +27,10 @@ public class TravelService {
 
     private static final Logger log = LoggerFactory.getLogger(TravelService.class);
 
-    private final Agent<String, RankedDestination> travelAgent;
+    private final Agent<String, TripOption> travelAgent;
     private final PreferencesProfiles profiles;
 
-    public TravelService(Agent<String, RankedDestination> travelAgent, PreferencesProfiles profiles) {
+    public TravelService(Agent<String, TripOption> travelAgent, PreferencesProfiles profiles) {
         this.travelAgent = travelAgent;
         this.profiles = profiles;
     }
@@ -44,7 +44,7 @@ public class TravelService {
         }
         catch (InteractionRequiredException interaction) {
             log.info("Run {} is waiting for the user to choose a destination", id);
-            return TripResponse.waiting(id, (Recommendation) interaction.getPayload());
+            return TripResponse.waiting(id, (TripOptions) interaction.getPayload());
         }
     }
 
@@ -79,7 +79,7 @@ public class TravelService {
         return new RunIdentification(id, id);
     }
 
-    private static TripResponse completed(String id, AgentRunResult<RankedDestination> result) {
+    private static TripResponse completed(String id, AgentRunResult<TripOption> result) {
         Usage usage = result.usage();
         TokenUsage tokens = new TokenUsage(usage.getPromptTokens(), usage.getCompletionTokens(),
                 usage.getTotalTokens());

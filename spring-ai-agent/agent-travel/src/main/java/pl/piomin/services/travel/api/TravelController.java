@@ -1,5 +1,6 @@
 package pl.piomin.services.travel.api;
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,7 +30,7 @@ public class TravelController {
      * Resumes a trip waiting for a choice.
      */
     @PostMapping("/{runId}/choice")
-    public TripResponse choose(@PathVariable String runId, @RequestBody ChoiceRequest request) {
+    public TripResponse choose(@PathVariable String runId, @Valid @RequestBody ChoiceRequest request) {
         return travelService.choose(runId, request.answer());
     }
 
